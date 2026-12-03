@@ -1,0 +1,267 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Juntos Se Faz — API de Pagamentos",
+        "description": "API REST em Laravel para criação, consulta, listagem e estorno de pagamentos integrada ao Gateway Juntos Se Faz (Staging).",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/",
+            "description": "Servidor local"
+        }
+    ],
+    "paths": {
+        "/api/payments": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Listar pagamentos",
+                "description": "Retorna a lista paginada de pagamentos registrados, com suporte a filtros por status, método e referência.",
+                "operationId": "afcbc19a07bf33c2fcb73b5c438b476c",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "declined",
+                                "failed",
+                                "refunded"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "method",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pix",
+                                "credit_card",
+                                "debit_card",
+                                "boleto"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "reference",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de pagamentos retornada com sucesso"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Criar pagamento",
+                "description": "Cria uma transação de pagamento, envia ao gateway Juntos Se Faz (Staging) e persiste o resultado no banco de dados.",
+                "operationId": "985b848b4cb6ca6115cf4ea71e314c0c",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "amount": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 39.9
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BRL",
+                                            "USD",
+                                            "EUR"
+                                        ],
+                                        "example": "BRL"
+                                    },
+                                    "method": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pix",
+                                            "credit_card",
+                                            "debit_card",
+                                            "boleto"
+                                        ],
+                                        "example": "pix"
+                                    },
+                                    "reference": {
+                                        "type": "string",
+                                        "example": "pedido-1001"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "E-book Laravel na Prática"
+                                    },
+                                    "customer_name": {
+                                        "type": "string",
+                                        "example": "Maria Silva"
+                                    },
+                                    "customer_email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "maria@example.com"
+                                    },
+                                    "simulated_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pending",
+                                            "approved",
+                                            "declined",
+                                            "failed"
+                                        ],
+                                        "example": "approved"
+                                    },
+                                    "metadata": {
+                                        "type": "object",
+                                        "example": {
+                                            "order_id": 1001
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "amount",
+                                    "method"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pagamento criado com sucesso"
+                    },
+                    "422": {
+                        "description": "Dados de entrada inválidos"
+                    },
+                    "429": {
+                        "description": "Limite de requisições do gateway excedido"
+                    },
+                    "502": {
+                        "description": "Erro na comunicação com o gateway"
+                    },
+                    "503": {
+                        "description": "Gateway indisponível ou credencial não configurada"
+                    },
+                    "504": {
+                        "description": "Timeout ao conectar ao gateway"
+                    }
+                }
+            }
+        },
+        "/api/payments/{id}": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Consultar pagamento",
+                "description": "Retorna os detalhes de um pagamento específico pelo seu UUID.",
+                "operationId": "33da95d13a42b4c3898427d7cb9516a8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagamento encontrado"
+                    },
+                    "404": {
+                        "description": "Pagamento não encontrado"
+                    }
+                }
+            }
+        },
+        "/api/payments/{id}/refund": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Estornar pagamento",
+                "description": "Solicita o estorno de um pagamento aprovado junto ao gateway Juntos Se Faz.",
+                "operationId": "f52f25b210225fce632315a3292936bc",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Solicitação do cliente"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pagamento estornado com sucesso"
+                    },
+                    "404": {
+                        "description": "Pagamento não encontrado"
+                    },
+                    "422": {
+                        "description": "Pagamento não pode ser estornado no status atual"
+                    },
+                    "502": {
+                        "description": "Erro na comunicação com o gateway"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Payments",
+            "description": "Operações de criação, consulta e estorno de pagamentos"
+        }
+    ]
+}
